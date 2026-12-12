@@ -25,6 +25,8 @@ Run the commands separately: the broken command deliberately exits **10** and re
 
 Save one comparable JSON record with `uv run --locked bfa run BFA-001 fixed --evidence result.json`. Compare `observed` rather than interpreting any nonzero exit as a reproduced failure.
 
+For CI or troubleshooting, `uv run --locked bfa verify --evidence verification-evidence.json` saves both variants for every case as a JSON array, including unexpected outcomes. Add a case ID to limit the report to one case. GitHub Actions retains these reports for 14 days as artifacts named by operating system and Python version; a failed verification still fails the job.
+
 ## Cases
 
 | Case | What changes from broken to fixed |

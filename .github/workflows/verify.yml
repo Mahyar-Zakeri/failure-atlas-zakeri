@@ -34,8 +34,16 @@ jobs:
           enable-cache: false
           version: "0.13.13"
       - run: uv sync --locked --python ${{ matrix.python }}
+      - run: uv run --locked bfa verify --evidence verification-evidence.json
+      - name: Upload verification evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: verification-evidence-${{ matrix.os }}-py${{ matrix.python }}
+          path: verification-evidence.json
+          if-no-files-found: ignore
+          retention-days: 14
       - run: uv run --locked pytest -q
-      - run: uv run --locked bfa verify
       - run: uv run --locked python scripts/build_site.py
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         if: github.repository == 'Parsa-Emami/backend-failure-atlas' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && matrix.os == 'ubuntu-latest' && matrix.python == '3.12'

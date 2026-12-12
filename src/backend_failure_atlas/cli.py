@@ -64,6 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--evidence", type=Path)
     verify = sub.add_parser("verify")
     verify.add_argument("case_id", nargs="?", type=str.upper)
+    verify.add_argument("--evidence", type=Path, help="write all verification records as JSON")
     pg = sub.add_parser("postgres-migration", help="opt-in BFA-005 proof on a disposable PostgreSQL cluster")
     pg.add_argument("--pg-bin", type=Path, required=True)
     pg_verify = sub.add_parser("postgres-verify", help="verify database companions in a disposable PostgreSQL cluster")
@@ -111,13 +112,17 @@ def main(argv: list[str] | None = None) -> int:
             print(output)
             return EXIT[record["outcome"]]
         success = True
+        verification_records = []
         for ident in ([args.case_id] if args.case_id else sorted(LABS)):
             records = [evidence(ident, v) for v in ("broken", "fixed")]
             for record in records:
                 validate(args.root, "evidence", record)
+            verification_records.extend(records)
             outcomes = [r["outcome"] for r in records]
             success &= outcomes == ["invariant_violation", "invariant_holds"]
             print(f"{ident}: {outcomes[0]} → {outcomes[1]}")
+        if args.evidence:
+            write_atomic(args.evidence, json.dumps(verification_records, indent=2, sort_keys=True) + "\n")
         return 0 if success else 30
     except (OSError, sqlite3.Error) as exc:
         print(f"infra_failure: {type(exc).__name__}: {exc}", file=sys.stderr)

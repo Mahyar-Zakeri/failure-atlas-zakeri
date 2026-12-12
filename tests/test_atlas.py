@@ -120,6 +120,20 @@ def test_cli_io_failure(tmp_path):
                  "--evidence", str(tmp_path / "absent" / "result.json")]) == 20
 
 
+def test_verify_writes_evidence_for_success_and_failure(tmp_path, monkeypatch):
+    path = tmp_path / "verification.json"
+    assert main(["--root", str(ROOT), "verify", "BFA-001", "--evidence", str(path)]) == 0
+    records = json.loads(path.read_text(encoding="utf-8"))
+    assert [(r["variant"], r["outcome"]) for r in records] == [
+        ("broken", "invariant_violation"), ("fixed", "invariant_holds")]
+    monkeypatch.setitem(LABS, "BFA-001", (lambda _: {"effect": 1}, lambda _: True))
+    assert main(["--root", str(ROOT), "verify", "BFA-001", "--evidence", str(path)]) == 30
+    records = json.loads(path.read_text(encoding="utf-8"))
+    assert [r["outcome"] for r in records] == ["invariant_holds", "invariant_holds"]
+    assert main(["--root", str(ROOT), "verify", "BFA-001", "--evidence",
+                 str(tmp_path / "missing" / "report.json")]) == 20
+
+
 def test_readme_lists_every_ready_case():
     readme = (ROOT / "README.md").read_text()
     for case in catalog(ROOT).values():
